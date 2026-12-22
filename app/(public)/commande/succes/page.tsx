@@ -4,6 +4,7 @@ import { CheckCircle, Phone, Mail, Truck, Wrench, Clock, ChevronRight, Download,
 import Stripe from 'stripe'
 import { notFound } from 'next/navigation'
 import { ConversionTracker } from './ConversionTracker'
+import { contentIdsFromMetadata } from '@/lib/meta-capi'
 import { EmailButton } from './EmailButton'
 import { buildSignedInvoiceUrl } from '@/lib/invoice-signing'
 import { PhoneCallTracker } from '@/components/PhoneCallTracker'
@@ -62,6 +63,7 @@ async function getOrder(sessionId: string) {
     customerPhone: session.customer_details?.phone || null,
     shippingAddress: (session as { shipping_details?: { address?: Stripe.Address } }).shipping_details?.address || null,
     items,
+    contentIds: contentIdsFromMetadata(session.metadata?.items),
     receiptUrl,
     createdAt: new Date(session.created * 1000).toISOString(),
   }
@@ -137,9 +139,11 @@ export default async function SuccessPage({ searchParams }: Props) {
 
   return (
     <main className="min-h-[calc(100vh-80px)] bg-neutral-50">
-      {/* Google Ads conversion tracking (client-side) */}
+      {/* Google Ads + Meta conversion tracking (client-side) */}
       <ConversionTracker
         sessionId={sessionId}
+        orderNumber={order.orderNumber}
+        contentIds={order.contentIds}
         amount={order.amount}
         items={order.items.map((item) => ({
           name: item.name,

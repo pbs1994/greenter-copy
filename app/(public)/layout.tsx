@@ -55,6 +55,9 @@ export const metadata: Metadata = {
     yandex: process.env.YANDEX_VERIFICATION,
     other: {
       "msvalidate.01": process.env.BING_SITE_VERIFICATION || "",
+      ...(process.env.META_DOMAIN_VERIFICATION
+        ? { "facebook-domain-verification": process.env.META_DOMAIN_VERIFICATION }
+        : {}),
     },
   },
   metadataBase: new URL("https://www.greenter.fr"),

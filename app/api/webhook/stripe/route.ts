@@ -5,6 +5,7 @@ import { sendOrderEmails } from '@/lib/send-order-emails'
 import { OrderData, MaintenanceSubscriptionData, maintenanceClientEmailTemplate, maintenanceAdminEmailTemplate } from '@/lib/email-templates'
 import { resend } from '@/lib/resend'
 import { generateInvoicePdf } from '@/lib/generate-invoice-pdf'
+import { contentIdsFromMetadata, fromStripeMetadata, sendMetaEvent } from '@/lib/meta-capi'
 import type { SubscriptionStatus } from '@/types/maintenance'
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'contact@greenter.fr'
@@ -460,6 +461,35 @@ export async function POST(request: NextRequest) {
         const product = lineItem?.price?.product as Stripe.Product | undefined
 
         const orderNumber = `GRT-${session.id.slice(-8).toUpperCase()}`
+
+        // Avant les emails : si leur envoi échoue, Stripe relance le webhook et
+        // Meta déduplique grâce au même eventId (= numéro de commande).
+        const metaBrowser = fromStripeMetadata(session.metadata)
+        if (metaBrowser) {
+          await sendMetaEvent({
+            name: 'Purchase',
+            eventId: orderNumber,
+            eventTime: event.created,
+            sourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/commande/succes`,
+            browser: metaBrowser,
+            customer: {
+              email: customer?.email,
+              phone: customer?.phone,
+              name: customer?.name,
+              city: customer?.address?.city,
+              postalCode: customer?.address?.postal_code,
+              country: customer?.address?.country,
+            },
+            customData: {
+              content_ids: contentIdsFromMetadata(session.metadata?.items),
+              content_type: 'product',
+              order_id: orderNumber,
+              value: (session.amount_total || 0) / 100,
+              currency: 'EUR',
+            },
+          })
+        }
+
         const orderDate = new Date(session.created * 1000).toLocaleDateString('fr-FR', {
           day: 'numeric',
           month: 'long',

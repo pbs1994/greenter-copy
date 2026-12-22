@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { supabase } from '@/lib/supabase'
 import { isRateLimitedPerMinute } from '@/lib/rate-limit'
 import { REFERRAL_COOKIE, resolveReferralCode } from '@/lib/referral'
+import { readMetaBrowserData, sendMetaEvent, toStripeMetadata } from '@/lib/meta-capi'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2025-12-15.clover',
@@ -10,6 +11,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 
 // UUID format validation
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const META_EVENT_ID_REGEX = /^ic-[a-z0-9-]{1,60}$/
 const MAX_ITEMS = 20
 const MAX_QUANTITY_PER_ITEM = 100
 
@@ -125,6 +127,10 @@ export async function POST(request: NextRequest) {
     // n'écrit rien de faux dans les metadata Stripe.
     const referralAgent = await resolveReferralCode(request.cookies.get(REFERRAL_COOKIE)?.value)
 
+    // null si le visiteur n'a pas accepté les cookies marketing. Conservé dans
+    // les metadata car le webhook (Purchase) n'a plus accès au navigateur.
+    const metaBrowser = readMetaBrowserData(request)
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items,
@@ -141,8 +147,28 @@ export async function POST(request: NextRequest) {
       metadata: {
         items: JSON.stringify(items),
         ...(referralAgent ? { agent_id: referralAgent.id } : {}),
+        ...(metaBrowser ? toStripeMetadata(metaBrowser) : {}),
       },
     })
+
+    if (metaBrowser && typeof body.metaEventId === 'string' && META_EVENT_ID_REGEX.test(body.metaEventId)) {
+      // Après la réponse : ne retarde pas la redirection vers Stripe.
+      after(() =>
+        sendMetaEvent({
+          name: 'InitiateCheckout',
+          eventId: body.metaEventId,
+          sourceUrl: cancelUrl,
+          browser: metaBrowser,
+          customData: {
+            content_ids: productIds,
+            content_type: 'product',
+            num_items: items.reduce((sum, item) => sum + item.quantity, 0),
+            value: (session.amount_total ?? 0) / 100,
+            currency: 'EUR',
+          },
+        })
+      )
+    }
 
     return NextResponse.json({ url: session.url })
   } catch (error) {

@@ -212,6 +212,7 @@ export function ProductTemplate({ product }: ProductTemplateProps) {
                   {product.stripe_price_id ? (
                     <BuyButton
                       items={[{ productId: product.id, quantity }]}
+                      value={totalPrice / 100}
                       className="w-full group bg-green-700 hover:bg-green-800 disabled:bg-green-400 text-white font-semibold text-base py-3.5 px-6 rounded-full inline-flex items-center justify-center gap-2.5 transition-all duration-300 shadow-lg shadow-green-700/20 hover:shadow-xl hover:shadow-green-700/25 disabled:shadow-none"
                     />
                   ) : (
@@ -345,6 +346,7 @@ export function ProductTemplate({ product }: ProductTemplateProps) {
             {product.stripe_price_id ? (
               <BuyButton
                 items={[{ productId: product.id, quantity }]}
+                value={totalPrice / 100}
                 className="group bg-green-700 hover:bg-green-800 disabled:bg-green-400 text-white font-semibold text-lg py-4 px-10 rounded-full inline-flex items-center justify-center gap-2.5 transition-all duration-300 shadow-lg shadow-green-700/20 hover:shadow-xl hover:shadow-green-700/25 disabled:shadow-none"
               />
             ) : (

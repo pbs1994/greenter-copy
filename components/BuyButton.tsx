@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ArrowRight, Loader2 } from 'lucide-react'
+import { trackMeta } from '@/lib/meta-pixel'
 
 interface CartItem {
   productId: string
@@ -12,9 +13,11 @@ interface BuyButtonProps {
   productId?: string
   items?: CartItem[]
   className?: string
+  /** Montant total en euros, pour le suivi publicitaire */
+  value?: number
 }
 
-export function BuyButton({ productId, items, className }: BuyButtonProps) {
+export function BuyButton({ productId, items, className, value }: BuyButtonProps) {
   const [loading, setLoading] = useState(false)
 
   const handleCheckout = async () => {
@@ -27,13 +30,22 @@ export function BuyButton({ productId, items, className }: BuyButtonProps) {
     }
     
     setLoading(true)
+    // Même identifiant côté navigateur et côté serveur → dédupliqué par Meta
+    const metaEventId = `ic-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+    trackMeta('InitiateCheckout', {
+      content_ids: cartItems.map((item) => item.productId),
+      content_type: 'product',
+      num_items: cartItems.reduce((sum, item) => sum + item.quantity, 0),
+      ...(value !== undefined ? { value, currency: 'EUR' } : {}),
+    }, metaEventId)
+
     try {
       const response = await fetch('/api/checkout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ items: cartItems }),
+        body: JSON.stringify({ items: cartItems, metaEventId }),
       })
       const data = await response.json()
       

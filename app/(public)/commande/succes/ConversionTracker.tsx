@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { trackMetaPurchase } from '@/lib/meta-pixel'
 
 declare global {
   interface Window {
@@ -11,11 +12,21 @@ declare global {
 
 interface ConversionTrackerProps {
   sessionId: string
+  orderNumber: string
+  contentIds: string[]
   amount: number
   items: Array<{ name: string; price: number; quantity: number }>
 }
 
-export function ConversionTracker({ sessionId, amount, items }: ConversionTrackerProps) {
+export function ConversionTracker({ sessionId, orderNumber, contentIds, amount, items }: ConversionTrackerProps) {
+  const metaSent = useRef(false)
+
+  useEffect(() => {
+    if (metaSent.current) return
+    metaSent.current = true
+    trackMetaPurchase({ eventId: orderNumber, value: amount, contentIds })
+  }, [orderNumber, amount, contentIds])
+
   useEffect(() => {
     if (typeof window === 'undefined') return
 

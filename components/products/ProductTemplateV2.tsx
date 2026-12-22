@@ -5,6 +5,7 @@ import { useTurnstile } from '@/components/useTurnstile'
 import Image from 'next/image'
 import Link from 'next/link'
 import { BuyButton } from '@/components/BuyButton'
+import { MetaViewContent } from '@/components/MetaViewContent'
 import { PhoneCallTracker } from '@/components/PhoneCallTracker'
 import { COMPANY_PHONES } from '@/lib/local-seo-data'
 import type { GoogleReviewsResponse } from '@/lib/google-places'
@@ -187,6 +188,9 @@ export function ProductTemplateV2({ product }: { product: ProductV2Data }) {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-gradient-to-b from-green-50/50 via-white to-white pb-24">
+      {product.productId && (
+        <MetaViewContent productId={product.productId} name={product.name} value={product.currentPrice} />
+      )}
 
       {/* ── URGENCY BANNER ── */}
       <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-white">
@@ -376,6 +380,7 @@ export function ProductTemplateV2({ product }: { product: ProductV2Data }) {
               {product.productId ? (
                 <BuyButton
                   items={[{ productId: product.productId, quantity: 1 }]}
+                  value={product.currentPrice}
                   className="w-full inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 active:scale-[0.99] text-white font-bold text-lg py-4 px-6 rounded-xl transition-all shadow-lg shadow-green-600/25 hover:shadow-xl"
                 />
               ) : product.ctaModal ? (
@@ -890,6 +895,7 @@ export function ProductTemplateV2({ product }: { product: ProductV2Data }) {
             {product.productId ? (
               <BuyButton
                 items={[{ productId: product.productId, quantity: 1 }]}
+                value={product.currentPrice}
                 className="bg-white text-green-700 hover:bg-green-50 font-bold text-lg py-4 px-10 rounded-full inline-flex items-center justify-center gap-2 transition-colors shadow-xl"
               />
             ) : product.ctaModal ? (
@@ -951,6 +957,7 @@ export function ProductTemplateV2({ product }: { product: ProductV2Data }) {
               {product.productId ? (
                 <BuyButton
                   items={[{ productId: product.productId, quantity: 1 }]}
+                  value={product.currentPrice}
                   className="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-3 rounded-full text-sm transition-colors whitespace-nowrap shadow-lg shadow-green-600/25"
                 />
               ) : product.ctaModal ? (

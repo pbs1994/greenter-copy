@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import * as CookieConsent from "vanilla-cookieconsent"
+import { setMetaConsent } from "@/lib/meta-pixel"
 
 export function CookieBanner() {
   const [visible, setVisible] = useState(false)
@@ -77,7 +78,12 @@ export function CookieBanner() {
         },
       },
       onFirstConsent: () => setVisible(false),
-      onChange: () => setVisible(false),
+      // Appelé au premier choix, puis à chaque page tant que le choix est valide
+      onConsent: () => setMetaConsent(CookieConsent.acceptedCategory("marketing")),
+      onChange: () => {
+        setVisible(false)
+        setMetaConsent(CookieConsent.acceptedCategory("marketing"))
+      },
     })
 
     // Vérifier si le consentement a déjà été donné
