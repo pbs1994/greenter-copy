@@ -261,8 +261,12 @@ async function handleSubscriptionEvent(event: Stripe.Event) {
 
       console.log(`✅ Souscription maintenance créée: ${subscriptionRecord.id}`)
 
-      const serviceIds = metadata.service_ids ? metadata.service_ids.split(',').filter(Boolean) : []
-      const optionIds = metadata.option_ids ? metadata.option_ids.split(',').filter(Boolean) : []
+      // L'ID est répété une fois par équipement (2 PAC = 2 fois), alors que Stripe
+      // n'a qu'une ligne par service avec une quantité : dédoublonner.
+      const serviceIds = [...new Set((metadata.service_ids || '').split(',').filter(Boolean))]
+      const flatFeeIds = (metadata.flat_fee_option_ids || '').split(',').filter(Boolean)
+      // Les forfaits uniques figurent aussi dans option_ids, mais pas dans l'abonnement
+      const optionIds = (metadata.option_ids || '').split(',').filter((id) => id && !flatFeeIds.includes(id))
 
       const subscriptionItems: Array<{
         subscription_id: string
@@ -273,45 +277,27 @@ async function handleSubscriptionEvent(event: Stripe.Event) {
         unit_price: number
       }> = []
 
+      // Montants facturés à chaque échéance, quantité comprise (pour les emails)
+      const billedAmounts: number[] = []
+
       for (const lineItem of fullSubscription.items.data) {
         const productName =
           typeof lineItem.price?.product === 'object' && lineItem.price.product !== null
             ? (lineItem.price.product as Stripe.Product).name
             : 'Service'
-
+        const quantity = lineItem.quantity || 1
         const unitPrice = lineItem.price?.unit_amount || 0
         const isService = productName.startsWith('Entretien ')
 
-        if (isService && serviceIds.length > 0) {
-          const serviceId = serviceIds.shift()!
-          subscriptionItems.push({
-            subscription_id: subscriptionRecord.id,
-            item_type: 'service',
-            maintenance_service_id: serviceId,
-            maintenance_option_id: null,
-            name: productName,
-            unit_price: unitPrice,
-          })
-        } else if (!isService && optionIds.length > 0) {
-          const optionId = optionIds.shift()!
-          subscriptionItems.push({
-            subscription_id: subscriptionRecord.id,
-            item_type: 'option',
-            maintenance_service_id: null,
-            maintenance_option_id: optionId,
-            name: productName,
-            unit_price: unitPrice,
-          })
-        } else {
-          subscriptionItems.push({
-            subscription_id: subscriptionRecord.id,
-            item_type: isService ? 'service' : 'option',
-            maintenance_service_id: null,
-            maintenance_option_id: null,
-            name: productName,
-            unit_price: unitPrice,
-          })
-        }
+        subscriptionItems.push({
+          subscription_id: subscriptionRecord.id,
+          item_type: isService ? 'service' : 'option',
+          maintenance_service_id: isService ? serviceIds.shift() ?? null : null,
+          maintenance_option_id: isService ? null : optionIds.shift() ?? null,
+          name: quantity > 1 ? `${productName} × ${quantity}` : productName,
+          unit_price: unitPrice,
+        })
+        billedAmounts.push(unitPrice * quantity)
       }
 
       if (subscriptionItems.length > 0) {
@@ -330,13 +316,26 @@ async function handleSubscriptionEvent(event: Stripe.Event) {
       // Email failures are non-fatal: Stripe shouldn't retry the webhook for
       // a transient SMTP problem.
       try {
-        const emailServices = subscriptionItems
-          .filter((item) => item.item_type === 'service')
-          .map((item) => ({ name: item.name, price: item.unit_price }))
+        const emailItems = subscriptionItems.map((item, i) => ({
+          type: item.item_type,
+          name: item.name,
+          price: billedAmounts[i],
+        }))
+        const emailServices = emailItems.filter((item) => item.type === 'service')
+        const emailOptions: MaintenanceSubscriptionData['options'] = emailItems.filter(
+          (item) => item.type === 'option'
+        )
 
-        const emailOptions = subscriptionItems
-          .filter((item) => item.item_type === 'option')
-          .map((item) => ({ name: item.name, price: item.unit_price }))
+        // Forfaits uniques : payés avec la première échéance, absents de l'abonnement
+        if (flatFeeIds.length > 0) {
+          const { data: flatFees } = await supabase
+            .from('maintenance_options')
+            .select('name, price_monthly')
+            .in('id', flatFeeIds)
+          for (const fee of flatFees ?? []) {
+            emailOptions.push({ name: fee.name, price: fee.price_monthly, oneTime: true })
+          }
+        }
 
         const maintenanceEmailData: MaintenanceSubscriptionData = {
           customerName: customerRecord.name || customerRecord.email,
@@ -347,7 +346,7 @@ async function handleSubscriptionEvent(event: Stripe.Event) {
           billingPeriod: billingPeriod as 'monthly' | 'yearly',
           discountMultiPercent: discountMulti,
           discountAnnualPercent: discountAnnual,
-          totalAfterDiscounts: totalAfterDiscounts,
+          totalAfterDiscounts: billedAmounts.reduce((sum, amount) => sum + amount, 0),
           stripeSubscriptionId: subscription.id,
         }
 

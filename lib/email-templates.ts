@@ -683,12 +683,13 @@ export interface MaintenanceSubscriptionData {
   customerName: string
   customerEmail: string
   customerPhone?: string
+  // Prix par période de facturation (mois ou année), quantité comprise
   services: Array<{ name: string; price: number }> // price in centimes
-  options: Array<{ name: string; price: number }> // price in centimes
+  options: Array<{ name: string; price: number; oneTime?: boolean }> // price in centimes
   billingPeriod: 'monthly' | 'yearly'
   discountMultiPercent: number
   discountAnnualPercent: number
-  totalAfterDiscounts: number // centimes
+  totalAfterDiscounts: number // centimes, par période de facturation, hors forfaits uniques
   stripeSubscriptionId: string
 }
 
@@ -698,18 +699,19 @@ function formatCentimesToEuros(centimes: number): string {
 
 export const maintenanceClientEmailTemplate = (data: MaintenanceSubscriptionData) => {
   const billingLabel = data.billingPeriod === 'yearly' ? 'annuel' : 'mensuel'
+  const periodLabel = data.billingPeriod === 'yearly' ? '€/an' : '€/mois'
   const billingLabelFull = data.billingPeriod === 'yearly' ? 'Annuel' : 'Mensuel'
 
   const servicesRows = data.services.map(s => `
                       <tr>
                         <td style="color: #1A1A1A; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #f0f0f0;">🔧 ${s.name}</td>
-                        <td style="color: #1A1A1A; font-size: 14px; padding: 8px 0; text-align: right; border-bottom: 1px solid #f0f0f0;">${formatCentimesToEuros(s.price)} €/mois</td>
+                        <td style="color: #1A1A1A; font-size: 14px; padding: 8px 0; text-align: right; border-bottom: 1px solid #f0f0f0;">${formatCentimesToEuros(s.price)} ${periodLabel}</td>
                       </tr>`).join('')
 
   const optionsRows = data.options.length > 0 ? data.options.map(o => `
                       <tr>
                         <td style="color: #1A1A1A; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #f0f0f0;">⚡ ${o.name}</td>
-                        <td style="color: #1A1A1A; font-size: 14px; padding: 8px 0; text-align: right; border-bottom: 1px solid #f0f0f0;">${formatCentimesToEuros(o.price)} €/mois</td>
+                        <td style="color: #1A1A1A; font-size: 14px; padding: 8px 0; text-align: right; border-bottom: 1px solid #f0f0f0;">${formatCentimesToEuros(o.price)} ${o.oneTime ? '€ (paiement unique)' : periodLabel}</td>
                       </tr>`).join('') : ''
 
   const discountRows = []
@@ -729,7 +731,7 @@ export const maintenanceClientEmailTemplate = (data: MaintenanceSubscriptionData
   }
 
   const totalLabel = data.billingPeriod === 'yearly'
-    ? `${formatCentimesToEuros(data.totalAfterDiscounts * 12)} €/an`
+    ? `${formatCentimesToEuros(data.totalAfterDiscounts)} €/an`
     : `${formatCentimesToEuros(data.totalAfterDiscounts)} €/mois`
 
   return `
@@ -947,21 +949,22 @@ export const maintenanceClientEmailTemplate = (data: MaintenanceSubscriptionData
 // ============================================
 export const maintenanceAdminEmailTemplate = (data: MaintenanceSubscriptionData) => {
   const billingLabel = data.billingPeriod === 'yearly' ? 'Annuel' : 'Mensuel'
+  const periodLabel = data.billingPeriod === 'yearly' ? '€/an' : '€/mois'
 
   const servicesRows = data.services.map(s => `
                       <tr>
                         <td style="color: #1A1A1A; font-size: 14px; padding: 6px 0;">🔧 ${s.name}</td>
-                        <td style="color: #1A1A1A; font-size: 14px; padding: 6px 0; text-align: right;">${formatCentimesToEuros(s.price)} €/mois</td>
+                        <td style="color: #1A1A1A; font-size: 14px; padding: 6px 0; text-align: right;">${formatCentimesToEuros(s.price)} ${periodLabel}</td>
                       </tr>`).join('')
 
   const optionsRows = data.options.length > 0 ? data.options.map(o => `
                       <tr>
                         <td style="color: #1A1A1A; font-size: 14px; padding: 6px 0;">⚡ ${o.name}</td>
-                        <td style="color: #1A1A1A; font-size: 14px; padding: 6px 0; text-align: right;">${formatCentimesToEuros(o.price)} €/mois</td>
+                        <td style="color: #1A1A1A; font-size: 14px; padding: 6px 0; text-align: right;">${formatCentimesToEuros(o.price)} ${o.oneTime ? '€ (paiement unique)' : periodLabel}</td>
                       </tr>`).join('') : ''
 
   const totalLabel = data.billingPeriod === 'yearly'
-    ? `${formatCentimesToEuros(data.totalAfterDiscounts * 12)} €/an`
+    ? `${formatCentimesToEuros(data.totalAfterDiscounts)} €/an`
     : `${formatCentimesToEuros(data.totalAfterDiscounts)} €/mois`
 
   return `
