@@ -6,15 +6,18 @@
 jest.mock('stripe', () => {
   const _mockConstructEvent = jest.fn()
   const _mockCustomersRetrieve = jest.fn()
+  const _mockSubscriptionsRetrieve = jest.fn()
   const MockStripe = function () {
     return {
       webhooks: { constructEvent: _mockConstructEvent },
       customers: { retrieve: _mockCustomersRetrieve },
+      subscriptions: { retrieve: _mockSubscriptionsRetrieve },
       checkout: { sessions: { retrieve: jest.fn() } },
     }
   }
   MockStripe.__mockConstructEvent = _mockConstructEvent
   MockStripe.__mockCustomersRetrieve = _mockCustomersRetrieve
+  MockStripe.__mockSubscriptionsRetrieve = _mockSubscriptionsRetrieve
   return MockStripe
 })
 
@@ -22,7 +25,16 @@ jest.mock('stripe', () => {
 jest.mock('@supabase/supabase-js', () => {
   const _mockFrom = jest.fn()
   return {
-    createClient: () => ({ from: _mockFrom }),
+    // webhook_events (idempotence) accepte toujours l'événement
+    createClient: () => ({
+      from: (table: string) =>
+        table === 'webhook_events'
+          ? {
+              insert: () => ({ select: () => ({ maybeSingle: async () => ({ data: { id: 'evt' }, error: null }) }) }),
+              delete: () => ({ eq: async () => ({ error: null }) }),
+            }
+          : _mockFrom(table),
+    }),
     __mockFrom: _mockFrom,
   }
 })
@@ -55,13 +67,19 @@ import { POST } from './route'
 import Stripe from 'stripe'
 import * as supabaseModule from '@supabase/supabase-js'
 import * as resendModule from '@/lib/resend'
+import { sendOrderEmails } from '@/lib/send-order-emails'
 
-type MockedStripe = { __mockConstructEvent: jest.Mock; __mockCustomersRetrieve: jest.Mock }
+type MockedStripe = {
+  __mockConstructEvent: jest.Mock
+  __mockCustomersRetrieve: jest.Mock
+  __mockSubscriptionsRetrieve: jest.Mock
+}
 type MockedSupabase = { __mockFrom: jest.Mock }
 type MockedResend = { __mockSend: jest.Mock }
 
 const mockConstructEvent = (Stripe as unknown as MockedStripe).__mockConstructEvent
 const mockCustomersRetrieve = (Stripe as unknown as MockedStripe).__mockCustomersRetrieve
+const mockSubscriptionsRetrieve = (Stripe as unknown as MockedStripe).__mockSubscriptionsRetrieve
 const mockFrom = (supabaseModule as unknown as MockedSupabase).__mockFrom
 const mockResendSend = (resendModule as unknown as MockedResend).__mockSend
 
@@ -122,7 +140,14 @@ function makeSubscription(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function makeEvent(type: string, subscription: Record<string, unknown>) {
+// Comme Stripe : l'événement n'a que l'ID du produit, le nom n'est disponible
+// qu'en relisant l'abonnement avec `expand`.
+function makeEvent(type: string, subscription: ReturnType<typeof makeSubscription>) {
+  mockSubscriptionsRetrieve.mockResolvedValue(subscription)
+  const items = {
+    data: subscription.items.data.map((item) => ({ ...item, price: { ...item.price, product: 'prod_x' } })),
+  }
+  subscription = { ...subscription, items } as unknown as typeof subscription
   return {
     type,
     data: { object: subscription },
@@ -322,7 +347,36 @@ describe('POST /api/webhook/stripe — subscription events', () => {
       expect(mockCustomersRetrieve).not.toHaveBeenCalled()
     })
 
-    it('handles customer upsert error gracefully', async () => {
+    it('stores the real service and option names, not a generic label', async () => {
+      mockConstructEvent.mockReturnValue(makeEvent('customer.subscription.created', makeSubscription()))
+      mockCustomersRetrieve.mockResolvedValue({ email: 'client@test.fr', name: 'Jean', phone: null })
+      const insertItems = jest.fn().mockResolvedValue({ error: null })
+      const returning = (data: unknown) => () => ({ select: () => ({ single: async () => ({ data, error: null }) }) })
+      mockFrom.mockImplementation((table: string) => {
+        if (table === 'customers') return { upsert: returning({ id: 'c1', email: 'client@test.fr' }) }
+        if (table === 'maintenance_subscriptions') return { insert: returning({ id: 's1' }) }
+        return { insert: insertItems }
+      })
+
+      expect((await POST(makeWebhookRequest('{}'))).status).toBe(200)
+      expect(insertItems.mock.calls[0][0]).toMatchObject([
+        { item_type: 'service', name: 'Entretien Chaudière à gaz', maintenance_service_id: 'svc-1' },
+        { item_type: 'service', name: 'Entretien Pompe à chaleur', maintenance_service_id: 'svc-2' },
+        { item_type: 'option', name: 'Intervention urgence sous 24h', maintenance_option_id: 'opt-1' },
+      ])
+    })
+
+    it('does not turn the checkout session of a maintenance contract into an order', async () => {
+      mockConstructEvent.mockReturnValue({
+        type: 'checkout.session.completed',
+        data: { object: { id: 'cs_1', mode: 'subscription', payment_status: 'paid', metadata: { type: 'maintenance' } } },
+      })
+      expect((await POST(makeWebhookRequest('{}'))).status).toBe(200)
+      expect(mockFrom).not.toHaveBeenCalled()
+      expect(sendOrderEmails).not.toHaveBeenCalled()
+    })
+
+    it('asks Stripe to retry when the customer cannot be saved', async () => {
       const sub = makeSubscription()
       const event = makeEvent('customer.subscription.created', sub)
       mockConstructEvent.mockReturnValue(event)
@@ -349,9 +403,8 @@ describe('POST /api/webhook/stripe — subscription events', () => {
         return {}
       })
 
-      // Should not crash — errors are caught and logged
       const res = await POST(makeWebhookRequest('{}'))
-      expect(res.status).toBe(200)
+      expect(res.status).toBe(500)
     })
   })
 

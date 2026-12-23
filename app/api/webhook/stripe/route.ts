@@ -202,6 +202,12 @@ async function handleSubscriptionEvent(event: Stripe.Event) {
         throw new Error(`Stripe customer ${stripeCustomer.id} has no email`)
       }
 
+      // L'événement ne contient que l'ID des produits, pas leur nom : on relit
+      // l'abonnement, sinon chaque ligne s'appellerait « Service ».
+      const fullSubscription = await stripe.subscriptions.retrieve(subscription.id, {
+        expand: ['items.data.price.product'],
+      })
+
       const { data: customerRecord, error: customerError } = await supabase
         .from('customers')
         .upsert(
@@ -267,7 +273,7 @@ async function handleSubscriptionEvent(event: Stripe.Event) {
         unit_price: number
       }> = []
 
-      for (const lineItem of subscription.items.data) {
+      for (const lineItem of fullSubscription.items.data) {
         const productName =
           typeof lineItem.price?.product === 'object' && lineItem.price.product !== null
             ? (lineItem.price.product as Stripe.Product).name
@@ -448,7 +454,12 @@ export async function POST(request: NextRequest) {
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object as Stripe.Checkout.Session
 
-      if (session.payment_status === 'paid') {
+      // Un contrat d'entretien est traité (base + emails) par
+      // customer.subscription.created : ne pas en faire aussi une commande.
+      const isMaintenanceSubscription =
+        session.mode === 'subscription' && session.metadata?.type === 'maintenance'
+
+      if (session.payment_status === 'paid' && !isMaintenanceSubscription) {
         const { order } = await saveOrderToDatabase(session)
         console.log(`✅ Commande ${order?.order_number} enregistrée en base de données`)
 
