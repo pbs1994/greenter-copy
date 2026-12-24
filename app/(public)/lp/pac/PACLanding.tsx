@@ -153,13 +153,13 @@ function PACTypeCard({
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="flex-1 inline-flex items-center justify-center gap-2 bg-green-700 hover:bg-green-600 text-white font-semibold py-3.5 rounded-xl transition-all">
+        <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="flex-1 inline-flex items-center justify-center gap-2 whitespace-nowrap px-4 bg-green-700 hover:bg-green-600 text-white font-semibold py-3.5 rounded-xl transition-all">
           <Phone className="w-4 h-4" />
-          Appeler pour un conseil : {LP_PHONE_DISPLAY}
+          {LP_PHONE_DISPLAY}
         </PhoneCallTracker>
         <a
           href="#devis"
-          className="flex-1 inline-flex items-center justify-center gap-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-semibold py-3.5 rounded-xl transition-all"
+          className="flex-1 inline-flex items-center justify-center gap-2 whitespace-nowrap px-4 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-semibold py-3.5 rounded-xl transition-all"
         >
           Demander un devis
           <ArrowRight className="w-4 h-4" />
@@ -328,15 +328,15 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
               </ul>
 
               <div className="flex flex-col sm:flex-row gap-4 mb-8">
-                <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="inline-flex items-center justify-center gap-3 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white font-bold text-lg px-8 py-4 rounded-2xl transition-all shadow-lg shadow-orange-500/30 hover:shadow-xl hover:scale-[1.02]">
+                <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="inline-flex items-center justify-center whitespace-nowrap gap-3 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white font-bold text-lg px-8 py-4 rounded-2xl transition-all shadow-lg shadow-orange-500/30 hover:shadow-xl hover:scale-[1.02]">
                   <Phone className="w-5 h-5" />
-                  Appeler le {LP_PHONE_DISPLAY}
+                  {LP_PHONE_DISPLAY}
                 </PhoneCallTracker>
                 <a
                   href="#devis"
-                  className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm border-2 border-white/30 hover:bg-white hover:text-green-900 text-white font-semibold text-lg px-8 py-4 rounded-2xl transition-all"
+                  className="inline-flex items-center justify-center whitespace-nowrap gap-2 bg-white/10 backdrop-blur-sm border-2 border-white/30 hover:bg-white hover:text-green-900 text-white font-semibold text-lg px-8 py-4 rounded-2xl transition-all"
                 >
-                  Devis gratuit en ligne
+                  Devis gratuit
                   <ArrowRight className="w-5 h-5" />
                 </a>
               </div>
@@ -656,15 +656,15 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
               <div className="flex flex-col sm:flex-row gap-3">
                 <a
                   href="#devis"
-                  className="inline-flex items-center justify-center gap-2 bg-green-700 hover:bg-green-600 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-lg shadow-green-700/20"
+                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap bg-green-700 hover:bg-green-600 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-lg shadow-green-700/20"
                 >
-                  Demander une visite gratuite
+                  Visite gratuite
                   <ArrowRight className="w-4 h-4" />
                 </a>
                 <PhoneCallTracker
                   phoneNumber={LP_PHONE_RAW}
                   displayNumber={LP_PHONE_DISPLAY}
-                  className="inline-flex items-center justify-center gap-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-semibold px-6 py-3.5 rounded-xl transition-all"
+                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap bg-neutral-100 hover:bg-neutral-200 text-neutral-900 font-semibold px-6 py-3.5 rounded-xl transition-all"
                 >
                   <Phone className="w-4 h-4" />
                   {LP_PHONE_DISPLAY}
@@ -1010,15 +1010,15 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
             Notre équipe vous accompagne aussi dans vos dossiers d&apos;aides.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-10">
-            <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="inline-flex items-center justify-center gap-3 bg-white text-green-900 hover:bg-green-50 font-bold text-lg px-10 py-5 rounded-2xl transition-all shadow-xl hover:shadow-2xl hover:scale-[1.02]">
+            <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="inline-flex items-center justify-center whitespace-nowrap gap-3 bg-white text-green-900 hover:bg-green-50 font-bold text-lg px-10 py-5 rounded-2xl transition-all shadow-xl hover:shadow-2xl hover:scale-[1.02]">
               <Phone className="w-5 h-5" />
-              Appeler le {LP_PHONE_DISPLAY}
+              {LP_PHONE_DISPLAY}
             </PhoneCallTracker>
             <a
               href="#devis"
-              className="inline-flex items-center justify-center gap-2 bg-teal-500 hover:bg-teal-400 text-white font-bold text-lg px-10 py-5 rounded-2xl transition-all"
+              className="inline-flex items-center justify-center whitespace-nowrap gap-2 bg-teal-500 hover:bg-teal-400 text-white font-bold text-lg px-10 py-5 rounded-2xl transition-all"
             >
-              Devis gratuit en ligne
+              Devis gratuit
               <ArrowRight className="w-5 h-5" />
             </a>
           </div>
