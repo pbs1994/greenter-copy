@@ -180,7 +180,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
 
   const turnstile = useTurnstile()
   const [step, setStep] = useState<1 | 2>(1)
-  const [form, setForm] = useState({ project: "", surface: "", name: "", phone: "", email: "", website: "" })
+  const [form, setForm] = useState({ project: "", surface: "", name: "", phone: "", email: "", website: "", callback: false })
   const [formStatus, setFormStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
 
   useEffect(() => {
@@ -210,7 +210,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
           phone: form.phone,
           email: form.email,
           service: "Pompe à chaleur",
-          message: `Projet : ${form.project} — Surface : ${form.surface}`,
+          message: `Projet : ${form.project} — Surface : ${form.surface} — Rappel téléphonique demandé par le client : ${form.callback ? "oui" : "non"}`,
           website: form.website,
           metaEventId,
         }),
@@ -226,19 +226,19 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
 
   const stats = [
     { prefix: "-", value: 70, suffix: "%", label: "sur votre facture de chauffage", icon: TrendingDown },
-    { prefix: "", value: 5000, suffix: "€", label: "d'aides disponibles en 2026", icon: Euro },
-    { prefix: "", value: 20, suffix: " ans", label: "de durée de vie garantie", icon: Shield },
+    { prefix: "1 à ", value: 2, suffix: " jours", label: "pour l'installation", icon: Wrench },
+    { prefix: "15 à ", value: 20, suffix: " ans", label: "de durée de vie moyenne", icon: Shield },
     { prefix: "", value: 48, suffix: "h", label: "pour recevoir votre devis", icon: Clock },
   ]
 
   const faqs = [
     {
       q: "Quel est le prix d'une pompe à chaleur ?",
-      a: "Une PAC air/air démarre à partir de 1 500€/unité, une PAC air/eau à partir de 5 000€. Après déduction des aides (MaPrimeRénov', CEE, TVA 5,5%), votre reste à charge peut être réduit de 30 à 60%. Nous établissons un devis précis après la visite technique gratuite.",
+      a: "Une PAC air/air démarre à partir de 1 500€/unité, une PAC air/eau à partir de 5 000€. Des aides peuvent réduire ce montant selon vos revenus, votre logement et l'équipement choisi. Nous établissons un devis précis après la visite technique gratuite.",
     },
     {
-      q: "Quelles aides financières puis-je obtenir en 2026 ?",
-      a: "MaPrimeRénov' (rouvert le 23/02/2026) jusqu'à 5 000€, Éco-PTZ jusqu'à 50 000€ à taux zéro, CEE jusqu'à 4 000€, TVA réduite à 5,5%. Ces aides sont cumulables. Notre équipe s'occupe de tous les dossiers administratifs pour vous.",
+      q: "Quelles aides financières puis-je obtenir ?",
+      a: "Pour une PAC air/eau : la prime CEE (certificats d'économies d'énergie), l'éco-PTZ jusqu'à 15 000€ pour ce seul équipement et la TVA à 5,5% dans un logement de plus de 2 ans. Le gouvernement a annoncé la fin de MaPrimeRénov' pour ces pompes à chaleur au 1er janvier 2027. Les montants dépendent de vos revenus et de la date de votre dossier : nous les vérifions avec vous avant le devis. Une PAC air/air n'ouvre pas droit à MaPrimeRénov'.",
     },
     {
       q: "Quelles économies puis-je réaliser ?",
@@ -268,11 +268,18 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
   return (
     <div className="min-h-screen bg-white">
 
-      {/* ── URGENCY BANNER ─────────────────────────────────────────────────── */}
-      <div className="bg-amber-500 text-white py-2.5 px-4 text-center text-sm font-medium">
-        <AlertTriangle className="inline w-4 h-4 mr-1.5 mb-0.5" />
-        <strong>MaPrimeRénov&apos; est rouvert !</strong> — Profitez des aides 2026 avant qu&apos;elles changent.{" "}
-        <a href="#devis" className="underline font-bold">Demandez votre devis gratuit →</a>
+      {/* ── FRANCE RÉNOV' ──────────────────────────────────────────────────── */}
+      {/* Mention obligatoire pour toute publicité de travaux de rénovation énergétique (depuis le 1er octobre 2026) */}
+      <div className="bg-white border-b border-neutral-200 text-neutral-800 py-2.5 px-4 text-center text-sm">
+        Avant de vous engager, le service public vous informe gratuitement pour préparer et sécuriser votre projet :{" "}
+        <a
+          href="https://france-renov.gouv.fr/servicepublic"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline font-bold whitespace-nowrap"
+        >
+          www.france-renov.gouv.fr
+        </a>
       </div>
 
       {/* ── HERO ───────────────────────────────────────────────────────────── */}
@@ -303,14 +310,13 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
 
               <p className="text-xl text-green-100 mb-8 leading-relaxed">
                 Installation pompe à chaleur certifiée RGE. Visite technique gratuite,
-                devis sous 48h. Aides jusqu&apos;à{" "}
-                <strong className="text-white">9 000€</strong> prises en charge par notre équipe.
+                devis sous 48h. Nous vous accompagnons dans vos dossiers d&apos;aides.
               </p>
 
               <ul className="space-y-3 mb-10">
                 {[
                   "Visite technique 100% gratuite et sans engagement",
-                  "MaPrimeRénov' + CEE : jusqu'à 9 000€ d'aides cumulées",
+                  "Aides vérifiées avec vous avant le devis",
                   "Installation en 1 à 2 jours — Garantie 10 ans",
                   "50 à 70% d'économies dès la première année",
                 ].map((item) => (
@@ -335,6 +341,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                 </a>
               </div>
 
+              {reviewCount > 0 && (
               <div className="flex items-center gap-3">
                 <div className="flex">
                   {[1, 2, 3, 4, 5].map((i) => (
@@ -345,8 +352,9 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                   ))}
                 </div>
                 <span className="font-semibold">{rating}/5</span>
-                <span className="text-green-300 text-sm">({reviewCount} avis Google vérifiés)</span>
+                <span className="text-green-300 text-sm">({reviewCount} avis Google)</span>
               </div>
+              )}
             </div>
 
             {/* Right: form — Wizard 2 étapes */}
@@ -365,7 +373,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                     </p>
                     <div className="bg-green-50 rounded-2xl p-4 text-left space-y-2 text-sm text-neutral-700 mb-5">
                       <p className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0" /> Visite technique gratuite à domicile</p>
-                      <p className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0" /> Calcul de vos aides MaPrimeRénov&apos; 2026</p>
+                      <p className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0" /> Estimation de vos aides</p>
                       <p className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0" /> Devis détaillé sans engagement</p>
                     </div>
                     <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="inline-flex items-center gap-2 text-green-700 font-semibold text-sm underline">
@@ -457,7 +465,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                           onClick={() => setStep(2)}
                           className="w-full bg-green-700 hover:bg-green-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-lg py-4 rounded-xl transition-all shadow-lg shadow-green-700/30 hover:shadow-xl hover:-translate-y-0.5"
                         >
-                          Continuer — voir mes aides →
+                          Continuer →
                         </button>
                         {/* Process preview */}
                         <div className="flex items-center justify-center gap-2 text-xs text-neutral-400 pt-1">
@@ -512,6 +520,19 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                           onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                           className={inputCls}
                         />
+                        {/* Demande expresse de rappel : le démarchage téléphonique est interdit en rénovation énergétique */}
+                        <label className="flex items-start gap-3 text-sm text-neutral-700 leading-snug cursor-pointer">
+                          <input
+                            type="checkbox" required
+                            checked={form.callback}
+                            onChange={(e) => setForm((p) => ({ ...p, callback: e.target.checked }))}
+                            className="mt-0.5 w-5 h-5 accent-green-700 flex-shrink-0"
+                          />
+                          <span>
+                            Je demande à être rappelé(e) par GREEN TER au sujet de mon projet de pompe à chaleur. *{" "}
+                            <a href="/confidentialite" target="_blank" className="underline text-neutral-500">Confidentialité</a>
+                          </span>
+                        </label>
                         {turnstile.widget}
                         <button
                           type="submit"
@@ -542,10 +563,6 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                 )}
               </div>
 
-              {/* Social proof sous le formulaire */}
-              <p className="text-center text-green-200 text-xs mt-3 font-medium">
-                ★ 47 familles ont demandé leur devis ce mois-ci en Île-de-France
-              </p>
             </div>
           </div>
 
@@ -611,8 +628,8 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                 {[
                   {
                     icon: Shield,
-                    title: "Certification RGE obligatoire pour vos aides",
-                    desc: "Nos techniciens sont certifiés RGE QualiPAC. Sans cette qualification, vous ne pouvez pas bénéficier de MaPrimeRénov' ni de la TVA à 5,5%.",
+                    title: "Certification RGE",
+                    desc: "Nos techniciens sont certifiés RGE QualiPAC. Cette qualification est exigée pour la plupart des aides à la rénovation énergétique.",
                   },
                   {
                     icon: Home,
@@ -790,28 +807,28 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl font-bold text-neutral-900 mb-4">
-              Les aides 2026 : réduisez votre coût jusqu&apos;à 60%
+              Les aides pour votre pompe à chaleur
             </h2>
             <p className="text-neutral-600 text-lg">
-              MaPrimeRénov&apos; est rouvert depuis le 23 février 2026
+              Elles dépendent de vos revenus, de votre logement et de l&apos;équipement choisi
             </p>
           </div>
 
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-12 flex items-start gap-4">
             <AlertTriangle className="w-6 h-6 text-amber-600 flex-shrink-0 mt-0.5" />
             <p className="text-amber-800 text-sm">
-              <strong className="text-amber-900">À partir de 2027 :</strong> les maisons classées DPE F ou G
-              n&apos;auront plus accès au parcours par geste.{" "}
-              <strong>Anticipez vos travaux maintenant pour bénéficier de toutes les aides.</strong>
+              <strong className="text-amber-900">Les règles changent :</strong> le gouvernement a annoncé la fin de
+              MaPrimeRénov&apos; pour les pompes à chaleur air/eau au 1er janvier 2027, au profit de la prime CEE.{" "}
+              <strong>Nous vérifions avec vous les aides en vigueur avant de signer le devis.</strong>
             </p>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-14">
             {[
-              { name: "MaPrimeRénov'", amount: "jusqu'à 5 000€", note: "Logement >15 ans · RGE obligatoire", icon: Award },
-              { name: "Éco-PTZ", amount: "jusqu'à 50 000€", note: "Prêt à taux zéro · sans conditions de ressources", icon: Euro },
-              { name: "CEE", amount: "jusqu'à 4 000€", note: "Cumulable avec MaPrimeRénov'", icon: Zap },
-              { name: "TVA réduite", amount: "5,5%", note: "Automatique avec artisan RGE (vs 20%)", icon: Shield },
+              { name: "Prime CEE", amount: "selon revenus", note: "Remplacement d'une chaudière · modèles agréés", icon: Zap },
+              { name: "MaPrimeRénov'", amount: "fin annoncée", note: "PAC air/eau · au 1er janvier 2027", icon: Award },
+              { name: "Éco-PTZ", amount: "jusqu'à 15 000€", note: "Prêt à taux zéro · pour une PAC seule", icon: Euro },
+              { name: "TVA réduite", amount: "5,5%", note: "PAC air/eau · logement de plus de 2 ans", icon: Shield },
             ].map((a) => (
               <div
                 key={a.name}
@@ -827,45 +844,15 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
             ))}
           </div>
 
-          {/* Example calculation */}
-          <div className="max-w-3xl mx-auto">
-            <h3 className="text-2xl font-bold text-neutral-900 text-center mb-8">
-              Exemple concret — maison 100m², ménage intermédiaire
-            </h3>
-            <div className="bg-neutral-50 rounded-3xl p-8 ring-1 ring-neutral-100">
-              <div className="space-y-3">
-                {[
-                  { label: "Prix installation PAC Air/Eau", value: "8 000€", positive: false },
-                  { label: "− MaPrimeRénov' (intermédiaire)", value: "− 3 000€", positive: true },
-                  { label: "− CEE (certificats économie énergie)", value: "− 1 500€", positive: true },
-                  { label: "− TVA réduite 5,5%", value: "− 750€", positive: true },
-                ].map((row) => (
-                  <div key={row.label} className="flex justify-between items-center py-3 border-b border-neutral-200">
-                    <span className="text-neutral-700 text-sm sm:text-base">{row.label}</span>
-                    <span className={`font-bold text-lg ${row.positive ? "text-green-700" : "text-neutral-900"}`}>
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
-                <div className="flex justify-between items-center pt-4 pb-2 px-4 bg-green-50 rounded-2xl">
-                  <span className="font-bold text-neutral-900 text-lg">Votre reste à charge</span>
-                  <span className="font-black text-green-700 text-4xl">2 750€</span>
-                </div>
-              </div>
-              <p className="text-neutral-400 text-xs mt-4 text-center">
-                *Exemple indicatif. Le montant exact est déterminé lors de votre visite technique gratuite.
-              </p>
-            </div>
             <div className="text-center mt-8">
               <a
                 href="#devis"
                 className="inline-flex items-center gap-2 bg-green-700 hover:bg-green-600 text-white font-bold text-base px-8 py-4 rounded-full transition-all shadow-lg shadow-green-700/20 hover:shadow-xl hover:-translate-y-0.5"
               >
-                Calculer mon reste à charge
+                Vérifier mes aides
                 <ArrowRight className="w-5 h-5" />
               </a>
             </div>
-          </div>
         </div>
       </section>
 
@@ -890,7 +877,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
               },
               {
                 n: 3, icon: Euro, title: "Devis détaillé", duration: "48h · GRATUIT",
-                desc: "Matériel, installation, aides déduites, reste à charge. Tout est listé, rien à découvrir.",
+                desc: "Matériel, installation, aides estimées, reste à charge. Tout est listé, rien à découvrir.",
               },
               {
                 n: 4, icon: Zap, title: "Installation", duration: "1–2 jours",
@@ -922,7 +909,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
           <div className="text-center mb-10">
             <h2 className="text-2xl font-bold text-neutral-900">Certifications & garanties</h2>
             <p className="text-neutral-500 text-sm mt-2">
-              Obligatoires pour accéder à toutes les aides de l&apos;État
+              Des qualifications contrôlées par des organismes indépendants
             </p>
           </div>
           <div className="flex flex-wrap justify-center items-center gap-6">
@@ -943,17 +930,18 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
           <div className="mt-8 p-4 bg-green-50 rounded-2xl text-center">
             <p className="text-green-800 text-sm font-medium">
               <Shield className="inline w-4 h-4 mr-1.5" />
-              Notre certification RGE vous garantit l&apos;accès à{" "}
-              <strong>toutes les aides financières</strong>. Nous gérons les dossiers à votre place.
+              La certification RGE est exigée pour la plupart des aides.{" "}
+              <strong>Nous vous accompagnons dans vos dossiers.</strong>
             </p>
           </div>
         </div>
       </section>
 
       {/* ── REVIEWS ────────────────────────────────────────────────────────── */}
-      <section className="py-20 bg-neutral-50">
+      {reviewCount > 0 && (
+      <section className="py-14 bg-neutral-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
+          <div className="text-center">
             <div className="inline-flex items-center gap-3 bg-white rounded-2xl px-6 py-3 ring-1 ring-neutral-100 shadow-sm mb-6">
               <div className="flex">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -961,46 +949,13 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
                 ))}
               </div>
               <span className="text-2xl font-black text-neutral-900">{rating}/5</span>
-              <span className="text-neutral-500 text-sm">{reviewCount} avis Google</span>
+              <span className="text-neutral-500 text-sm">{reviewCount} avis</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-neutral-900">Ce que disent nos clients</h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                name: "Marie L.", city: "Ozoir-la-Ferrière",
-                text: "Installation impeccable en une journée. L'équipe Greenter a géré tout le dossier MaPrimeRénov'. Économies réelles dès le premier mois !",
-              },
-              {
-                name: "Pierre M.", city: "Pontault-Combault",
-                text: "Très professionnel du début à la fin. Visite technique gratuite, devis clair et transparent, installation propre et rapide. Je recommande vivement.",
-              },
-              {
-                name: "Sophie R.", city: "Brie-Comte-Robert",
-                text: "Notre facture de chauffage a diminué de 65% ! L'investissement sera amorti en moins de 4 ans. Merci à toute l'équipe Greenter.",
-              },
-            ].map((r) => (
-              <div key={r.name} className="bg-white rounded-2xl p-6 ring-1 ring-neutral-100 hover:ring-green-200 hover:shadow-lg transition-all">
-                <div className="flex mb-4">
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <Star key={i} className="w-4 h-4 text-amber-400 fill-amber-400" />
-                  ))}
-                </div>
-                <p className="text-neutral-700 mb-5 italic text-sm leading-relaxed">&ldquo;{r.text}&rdquo;</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-700 font-bold text-sm flex-shrink-0">
-                    {r.name.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="font-semibold text-neutral-900 text-sm">{r.name}</p>
-                    <p className="text-neutral-500 text-xs">{r.city}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
+            <h2 className="text-3xl sm:text-4xl font-bold text-neutral-900">Nos avis Google</h2>
           </div>
         </div>
       </section>
+      )}
 
       {/* ── FAQ ────────────────────────────────────────────────────────────── */}
       <section className="py-20 bg-white">
@@ -1045,14 +1000,14 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-4 py-2 text-sm font-medium mb-6">
             <Clock className="w-4 h-4 text-amber-400" />
-            Places limitées — Rendez-vous sous 48h
+            Devis sous 48h après la visite
           </div>
           <h2 className="text-4xl sm:text-5xl font-black mb-6 leading-tight">
             Prêt à réduire votre facture ?
           </h2>
           <p className="text-green-100 text-xl mb-10 max-w-2xl mx-auto">
             Visite technique gratuite, devis sans engagement sous 48h.
-            Notre équipe s&apos;occupe de tout — y compris vos dossiers d&apos;aides.
+            Notre équipe vous accompagne aussi dans vos dossiers d&apos;aides.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-10">
             <PhoneCallTracker phoneNumber={LP_PHONE_RAW} displayNumber={LP_PHONE_DISPLAY} className="inline-flex items-center justify-center gap-3 bg-white text-green-900 hover:bg-green-50 font-bold text-lg px-10 py-5 rounded-2xl transition-all shadow-xl hover:shadow-2xl hover:scale-[1.02]">
@@ -1068,7 +1023,7 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
             </a>
           </div>
           <div className="flex flex-wrap justify-center gap-6 text-green-300 text-sm">
-            {["✓ Visite gratuite", "✓ Devis sous 48h", "✓ Sans engagement", "✓ Aides gérées par nos soins"].map((i) => (
+            {["✓ Visite gratuite", "✓ Devis sous 48h", "✓ Sans engagement", "✓ Accompagnement pour vos aides"].map((i) => (
               <span key={i}>{i}</span>
             ))}
           </div>

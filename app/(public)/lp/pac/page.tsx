@@ -4,7 +4,7 @@ import { PACLanding } from "./PACLanding";
 
 export const metadata: Metadata = {
   title: "Installation Pompe à Chaleur | Devis Gratuit 48h — Greenter",
-  description: "Réduisez votre facture de chauffage jusqu'à 70% avec une pompe à chaleur. Certifié RGE. Visite technique gratuite. Devis sous 48h. Aides jusqu'à 5 000€.",
+  description: "Installation de pompe à chaleur en Seine-et-Marne par une entreprise certifiée RGE. Visite technique gratuite, devis sous 48h.",
   robots: { index: false, follow: false },
 };
 
@@ -12,8 +12,8 @@ export default async function PACLandingPage() {
   const reviewsData = await fetchGoogleReviews();
   return (
     <PACLanding
-      rating={reviewsData.rating > 0 ? reviewsData.rating : 4.9}
-      reviewCount={reviewsData.reviewCount > 0 ? reviewsData.reviewCount : 47}
+      rating={reviewsData.rating}
+      reviewCount={reviewsData.reviewCount}
     />
   );
 }
