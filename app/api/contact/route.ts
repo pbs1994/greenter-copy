@@ -1,14 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { resend } from '@/lib/resend'
 import { contactRequestTemplate } from '@/lib/email-templates'
 import { getClientIp, isRateLimitedPerMinute } from '@/lib/rate-limit'
 import { isPlausibleName, isPlausiblePhone } from '@/lib/lead-guard'
 import { verifyTurnstile } from '@/lib/turnstile'
+import { readMetaBrowserData, sendMetaEvent } from '@/lib/meta-capi'
 import { REFERRAL_COOKIE, resolveReferralCode } from '@/lib/referral'
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'contact@greenter.fr'
 const FROM_EMAIL = process.env.FROM_EMAIL ? `Greenter <${process.env.FROM_EMAIL}>` : 'Greenter <contact@greenter.fr>'
+
+const META_EVENT_ID_REGEX = /^lead-[a-z0-9-]{8,60}$/
 
 /**
  * Sanitize user input: strip HTML tags and control characters
@@ -39,7 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Trop de requêtes, veuillez réessayer plus tard' }, { status: 429 })
     }
 
-    const { name, email, phone, service, message, website, turnstileToken } = await request.json()
+    const { name, email, phone, service, message, website, turnstileToken, metaEventId } = await request.json()
 
     // Validation basique - email optionnel pour le formulaire simplifié
     if (!name || !phone) {
@@ -135,7 +138,23 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, data })
+    // Suivi publicitaire, seulement si le visiteur a accepté les cookies
+    // marketing. Un spam probable n'est pas compté : il fausserait le ciblage.
+    const metaBrowser = isSuspect ? null : readMetaBrowserData(request)
+    if (metaBrowser && typeof metaEventId === 'string' && META_EVENT_ID_REGEX.test(metaEventId)) {
+      after(() =>
+        sendMetaEvent({
+          name: 'Lead',
+          eventId: metaEventId,
+          sourceUrl: (request.headers.get('referer') || 'https://www.greenter.fr/').split(/[?#]/)[0],
+          browser: metaBrowser,
+          customer: { name: sanitizedName, phone: sanitizedPhoneValue, email: sanitizedEmail },
+          customData: { content_name: sanitizedServiceLabel },
+        })
+      )
+    }
+
+    return NextResponse.json({ success: true, data, countLead: !isSuspect })
   } catch (error) {
     console.error('Contact form error:', error)
     return NextResponse.json(

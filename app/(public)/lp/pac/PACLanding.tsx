@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import { useTurnstile } from "@/components/useTurnstile"
 import Image from "next/image"
 import { PhoneCallTracker } from "@/components/PhoneCallTracker"
+import { trackMeta } from "@/lib/meta-pixel"
 
 const LP_PHONE_RAW = "+33609455056"
 const LP_PHONE_DISPLAY = "06 09 45 50 56"
@@ -197,6 +198,8 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
     e.preventDefault()
     if (form.website) return
     setFormStatus("loading")
+    // Même identifiant côté navigateur et côté serveur → dédupliqué par Meta
+    const metaEventId = `lead-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
@@ -209,9 +212,13 @@ export function PACLanding({ rating, reviewCount }: PACLandingProps) {
           service: "Pompe à chaleur",
           message: `Projet : ${form.project} — Surface : ${form.surface}`,
           website: form.website,
+          metaEventId,
         }),
       })
       setFormStatus(res.ok ? "success" : "error")
+      if (res.ok && (await res.json().catch(() => null))?.countLead) {
+        trackMeta("Lead", { content_name: "Pompe à chaleur" }, metaEventId)
+      }
     } catch {
       setFormStatus("error")
     }

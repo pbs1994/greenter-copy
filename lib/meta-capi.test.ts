@@ -42,6 +42,11 @@ describe('meta-capi', () => {
     expect(hasMarketingConsent('%%%')).toBe(false)
   })
 
+  it.each(['06 12 34 56 78', '+33 (0)6 12 34 56 78', '0033612345678', '+33612345678'])(
+    'hashes %s with its country code',
+    (phone) => expect(buildUserData({}, { phone }).ph).toEqual([sha('33612345678')])
+  )
+
   it('normalizes and hashes customer data', () => {
     const data = buildUserData(event.browser, {
       email: ' Jean@Example.FR ',

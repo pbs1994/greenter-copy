@@ -7,7 +7,7 @@
 
 export const META_PIXEL_ID = '1160836866872660'
 
-type EventName = 'ViewContent' | 'InitiateCheckout' | 'Purchase'
+type EventName = 'ViewContent' | 'InitiateCheckout' | 'Purchase' | 'Lead'
 type Params = Record<string, unknown>
 type Fbq = ((...args: unknown[]) => void) & {
   callMethod?: (...args: unknown[]) => void

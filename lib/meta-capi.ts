@@ -29,7 +29,7 @@ export interface MetaCustomer {
 }
 
 export interface MetaServerEvent {
-  name: 'InitiateCheckout' | 'Purchase'
+  name: 'InitiateCheckout' | 'Purchase' | 'Lead'
   eventId: string
   eventTime?: number
   sourceUrl: string
@@ -101,6 +101,15 @@ function hash(value: string | null | undefined, normalize: (v: string) => string
   return normalized ? [createHash('sha256').update(normalized).digest('hex')] : undefined
 }
 
+/** Chiffres avec indicatif pays : Stripe donne « +33… », les formulaires « 06… ». */
+function internationalPhone(value: string): string {
+  return value
+    .replace(/\D/g, '')
+    .replace(/^00/, '')
+    .replace(/^330/, '33')
+    .replace(/^0(?=\d{9}$)/, '33')
+}
+
 export function buildUserData(browser: MetaBrowserData, customer: MetaCustomer = {}) {
   const same = (v: string) => v
   const noSpaces = (v: string) => v.replace(/\s/g, '')
@@ -111,7 +120,7 @@ export function buildUserData(browser: MetaBrowserData, customer: MetaCustomer =
     fbp: browser.fbp,
     fbc: browser.fbc,
     em: hash(customer.email, same),
-    ph: hash(customer.phone, (v) => v.replace(/\D/g, '')), // Stripe fournit l'indicatif pays
+    ph: hash(customer.phone, internationalPhone),
     fn: hash(nameParts[0], same),
     ln: hash(nameParts.slice(1).join(' '), same),
     ct: hash(customer.city, (v) => v.replace(/[\s\p{P}]/gu, '')),

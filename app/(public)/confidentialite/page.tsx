@@ -260,7 +260,7 @@ export default function ConfidentialitePage() {
                     <tr>
                       <td className="p-3 text-gray-700 font-medium">Meta (Facebook/Instagram)</td>
                       <td className="p-3 text-gray-600">Publicité ciblée</td>
-                      <td className="p-3 text-gray-600">Données de navigation, conversions ; en cas d'achat, coordonnées hachées (email, téléphone, nom, ville). Uniquement avec votre accord aux cookies publicitaires</td>
+                      <td className="p-3 text-gray-600">Données de navigation, conversions ; en cas d'achat ou de demande de contact, coordonnées hachées (email, téléphone, nom, ville). Uniquement avec votre accord aux cookies publicitaires</td>
                     </tr>
                     <tr>
                       <td className="p-3 text-gray-700 font-medium">Vercel</td>
